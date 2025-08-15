@@ -15,6 +15,10 @@
   animation: scroll 30s linear infinite;
 }
 
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
 /* Hide scrollbars for horizontal scrolling */
 .scrollbar-hide::-webkit-scrollbar {
   display: none;

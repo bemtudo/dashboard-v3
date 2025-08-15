@@ -14,6 +14,9 @@ function App() {
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
   const [scrollPosition, setScrollPosition] = useState(0);
 
+
+
+
   useEffect(() => {
     loadEvents();
     // Check for saved theme preference
@@ -24,6 +27,8 @@ function App() {
     
     // Initialize real venue sources
     initializeVenueSources();
+    
+
   }, []);
 
   useEffect(() => {
@@ -64,7 +69,6 @@ function App() {
     EventScraper.addWebsiteSource('museums', 'City Lights', 'https://citylights.com/events/');
     
     // TODO: Add Strava API integration for group rides
-    console.log('Venue sources initialized. Strava API integration pending.');
   };
 
   const loadEvents = async () => {
@@ -74,13 +78,31 @@ function App() {
       organizeEventsByVenue(storedEvents);
     } catch (error) {
       console.error('Error loading events:', error);
+      
+      // If it's a version error, clear the database and try again
+      if (error instanceof Error && error.message.includes('VersionError')) {
+        try {
+          await EventStorage.clearDatabase();
+          // Try to load events again (should create new database)
+          const storedEvents = await EventStorage.getAllEvents();
+          setEvents(storedEvents);
+          organizeEventsByVenue(storedEvents);
+        } catch (clearError) {
+          console.error('Error clearing database:', clearError);
+        }
+      }
     }
   };
 
   const organizeEventsByVenue = (events: Event[]) => {
+    if (events.length === 0) {
+      setVenues([]);
+      return;
+    }
+    
     const venueMap = new Map<string, Venue>();
 
-    events.forEach(event => {
+    events.forEach((event) => {
       const venueKey = `${event.venue}-${event.category}`;
       
       if (!venueMap.has(venueKey)) {
@@ -101,21 +123,30 @@ function App() {
       venue.events.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
     });
 
-    setVenues(Array.from(venueMap.values()));
+    const venueArray = Array.from(venueMap.values());
+    setVenues(venueArray);
   };
 
   const refreshEvents = async () => {
     setIsLoading(true);
     try {
       // Clear existing events first since we only want real data
-      await EventStorage.clearAllEvents();
+      try {
+        await EventStorage.clearAllEvents();
+      } catch (error) {
+        await EventStorage.clearDatabase();
+      }
       
-      // Scrape new events (currently returns empty array until real sources are added)
+      // Always use real scraping from the backend
       const newEvents = await EventScraper.scrapeAllSources();
       
       // Store events in IndexedDB
       for (const event of newEvents) {
-        await EventStorage.addEvent(event);
+        try {
+          await EventStorage.addEvent(event);
+        } catch (error) {
+          console.error(`Error storing event ${event.title}:`, error);
+        }
       }
       
       // Reload events from storage
@@ -326,35 +357,16 @@ function App() {
             <p className={`mb-4 ${
               isDarkMode ? 'text-slate-400' : 'text-gray-600'
             }`}>
-              Real venue sources have been configured. Add scraping logic to populate with actual event data.
+              Click "Refresh Events" to fetch live data from venue websites.
             </p>
             <p className={`text-sm ${
               isDarkMode ? 'text-slate-500' : 'text-gray-500'
             }`}>
-              This dashboard only displays real scraped data - no fallback content.
+              Real scraping will attempt to fetch events from configured venue sources.
             </p>
           </div>
         )}
       </div>
-      
-      <style jsx>{`
-        .scrollbar-hide::-webkit-scrollbar {
-          display: none;
-        }
-        
-        @keyframes scroll {
-          0% {
-            transform: translateX(0);
-          }
-          100% {
-            transform: translateX(-50%);
-          }
-        }
-        
-        .animate-scroll {
-          animation: scroll 30s linear infinite;
-        }
-      `}</style>
     </div>
   );
 }

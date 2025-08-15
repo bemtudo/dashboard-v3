@@ -2,7 +2,7 @@ import { Event } from '../types/Event';
 
 class EventStorage {
   private dbName = 'EventDashboard';
-  private version = 1;
+  private version = 2;
   private storeName = 'events';
 
   private async getDB(): Promise<IDBDatabase> {
@@ -14,13 +14,20 @@ class EventStorage {
       
       request.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
+        console.log(`Upgrading database from version ${event.oldVersion} to ${event.newVersion}`);
         
-        if (!db.objectStoreNames.contains(this.storeName)) {
-          const store = db.createObjectStore(this.storeName, { keyPath: 'id' });
-          store.createIndex('url', 'url', { unique: true });
-          store.createIndex('date', 'date');
-          store.createIndex('source', 'source');
+        // Delete existing object store if it exists
+        if (db.objectStoreNames.contains(this.storeName)) {
+          db.deleteObjectStore(this.storeName);
         }
+        
+        // Create new object store
+        const store = db.createObjectStore(this.storeName, { keyPath: 'id' });
+        store.createIndex('url', 'url', { unique: true });
+        store.createIndex('date', 'date');
+        store.createIndex('source', 'source');
+        
+        console.log('Database schema updated successfully');
       };
     });
   }
@@ -70,6 +77,24 @@ class EventStorage {
       request.onerror = () => reject(request.error);
       request.onsuccess = () => resolve();
     });
+  }
+
+  async clearDatabase(): Promise<void> {
+    try {
+      console.log('Clearing entire database...');
+      const request = indexedDB.deleteDatabase(this.dbName);
+      
+      return new Promise((resolve, reject) => {
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          console.log('Database cleared successfully');
+          resolve();
+        };
+      });
+    } catch (error) {
+      console.error('Error clearing database:', error);
+      throw error;
+    }
   }
 
   private generateId(): string {
