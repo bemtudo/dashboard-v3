@@ -36,8 +36,9 @@ class EventScraper {
       
       const data = await response.json();
       
-      if (data.success) {
-        console.log(`✅ Backend successfully scraped ${data.events.length} real events`);
+      // Backend returns { events: [...], count: 399 }
+      if (data.events && Array.isArray(data.events)) {
+        console.log(`✅ Backend successfully scraped ${data.events.length} real events (total count: ${data.count})`);
         
         // Convert backend events to frontend format
         const convertedEvents = data.events.map((event: any) => ({
@@ -56,7 +57,7 @@ class EventScraper {
         console.log(`🔄 Converted ${convertedEvents.length} events to frontend format`);
         return convertedEvents;
       } else {
-        throw new Error(`Backend scraping failed: ${data.error}`);
+        throw new Error(`Backend scraping failed: No events array in response`);
       }
       
     } catch (error) {

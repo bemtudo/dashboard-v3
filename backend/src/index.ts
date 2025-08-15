@@ -51,6 +51,42 @@ app.post('/api/scrape/:venue', async (req, res) => {
   }
 });
 
+// Debug venue endpoint
+app.get('/api/debug/:venue', async (req, res) => {
+  try {
+    const { venue } = req.params;
+    console.log(`Received debug request for venue: ${venue}`);
+    const debugInfo = await scraper.debugVenue(venue);
+    console.log(`Debug info for ${venue}:`, debugInfo);
+    res.json({ success: true, venue, debugInfo });
+  } catch (error) {
+    console.error(`Error debugging venue ${req.params.venue}:`, error);
+    res.status(500).json({ 
+      success: false, 
+      venue: req.params.venue,
+      error: error instanceof Error ? error.message : 'Unknown error' 
+    });
+  }
+});
+
+// Inspect venue HTML endpoint
+app.get('/api/inspect/:venue', async (req, res) => {
+  try {
+    const { venue } = req.params;
+    console.log(`Received inspect request for venue: ${venue}`);
+    const inspectInfo = await scraper.inspectVenueHTML(venue);
+    console.log(`Inspect info for ${venue}:`, inspectInfo);
+    res.json({ success: true, venue, inspectInfo });
+  } catch (error) {
+    console.error(`Error inspecting venue ${req.params.venue}:`, error);
+    res.status(500).json({ 
+      success: false, 
+      venue: req.params.venue,
+      error: error instanceof Error ? error.message : 'Unknown error' 
+    });
+  }
+});
+
 // Get venue list endpoint
 app.get('/api/venues', (req, res) => {
   const venues = scraper.getVenueList();

@@ -124,14 +124,28 @@ const VenueNode: React.FC<VenueNodeProps> = ({ venue, isDarkMode }) => {
   const renderEventSection = (title: string, events: Event[]) => {
     if (events.length === 0) return null;
     
+    // Limit to 3 events per section
+    const limitedEvents = events.slice(0, 3);
+    
     return (
       <div className="mb-4">
         <h4 className={`font-semibold text-sm mb-2 ${
           isDarkMode ? 'text-slate-300' : 'text-gray-700'
         }`}>
-          {title} ({events.length})
+          {title} ({events.length > 3 ? `3 of ${events.length}` : events.length})
         </h4>
-        {events.map(renderEvent)}
+        {limitedEvents.map((event, index) => (
+          <div key={`${title}-${index}`}>
+            {renderEvent(event)}
+          </div>
+        ))}
+        {events.length > 3 && (
+          <p className={`text-xs text-center ${
+            isDarkMode ? 'text-slate-400' : 'text-gray-600'
+          }`}>
+            +{events.length - 3} more events
+          </p>
+        )}
       </div>
     );
   };
@@ -164,7 +178,11 @@ const VenueNode: React.FC<VenueNodeProps> = ({ venue, isDarkMode }) => {
       {!isExpanded ? (
         // Collapsed view: Show next 3 upcoming events
         <div>
-          {upcomingEvents.slice(0, 3).map(renderEvent)}
+          {upcomingEvents.slice(0, 3).map((event, index) => (
+            <div key={`collapsed-${index}`}>
+              {renderEvent(event)}
+            </div>
+          ))}
           {upcomingEvents.length > 3 && (
             <p className={`text-xs text-center ${
               isDarkMode ? 'text-slate-400' : 'text-gray-600'
@@ -176,9 +194,9 @@ const VenueNode: React.FC<VenueNodeProps> = ({ venue, isDarkMode }) => {
       ) : (
         // Expanded view: Show categorized events
         <div>
-          {renderEventSection('Today', todayEvents)}
-          {renderEventSection('Tomorrow', tomorrowEvents)}
-          {renderEventSection('This Weekend', weekendEvents)}
+          {renderEventSection('TODAY', todayEvents)}
+          {renderEventSection('TOMORROW', tomorrowEvents)}
+          {renderEventSection('THIS WEEKEND', weekendEvents)}
           
           {todayEvents.length === 0 && tomorrowEvents.length === 0 && weekendEvents.length === 0 && (
             <div>
@@ -187,7 +205,18 @@ const VenueNode: React.FC<VenueNodeProps> = ({ venue, isDarkMode }) => {
               }`}>
                 Upcoming Events
               </h4>
-              {upcomingEvents.map(renderEvent)}
+              {upcomingEvents.slice(0, 3).map((event, index) => (
+                <div key={`upcoming-${index}`}>
+                  {renderEvent(event)}
+                </div>
+              ))}
+              {upcomingEvents.length > 3 && (
+                <p className={`text-xs text-center ${
+                  isDarkMode ? 'text-slate-400' : 'text-gray-600'
+                }`}>
+                  +{upcomingEvents.length - 3} more events
+                </p>
+              )}
             </div>
           )}
         </div>

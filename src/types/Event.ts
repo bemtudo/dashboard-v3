@@ -20,3 +20,8 @@ export interface Venue {
   url: string;
   events: Event[];
 }
+
+export interface Category {
+  name: string;
+  venues: Venue[];
+}
